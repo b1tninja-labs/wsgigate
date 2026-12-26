@@ -1,4 +1,4 @@
-# wsgikit roadmap: owner decisions, as prose
+# wsgigate roadmap: owner decisions, as prose
 
 The obligation matrix is the table in [PLAN.md](PLAN.md). This file adds no rows.
 
@@ -13,19 +13,17 @@ K7). Nothing in `mxweb` waits for this project.
 
 ## Owner decisions
 
-Each has a recommendation; none is taken.
+Each has a recommendation. P1 is settled; the rest are open.
 
-- **P1, the name.** `wsgikit` is free on crates.io and **taken on PyPI**: `wsgikit` 0.2.7, "Python tools for WSGI
-  applications", last uploaded 2012-10-31 (checked 2026-12-25). PEP 541 section 5.3 allows an abandoned name to be
-  transferred only when, among other things, the candidate shows "why a fork under a different name is not an
-  acceptable workaround", and never against a reachable owner; a new project under another name is the plain
-  workaround, so a transfer is not to be expected. Free on PyPI and crates.io that day: `wsgigate`, `wsgibridge`,
-  `gatewsgi`, `wsgilink`, `wsgigatekit`, `wsgihostkit`, and `webappkit-wsgi` (PyPI) if the kit keeps that name.
-
-  Recommended: `wsgigate` as the distribution and import name. It says what the thing is, and it does not promise a
-  kit of WSGI tools, which this is not. Second: `<kit>-wsgi`, which ties it visibly to the kit and survives the kit
-  gaining an ASGI sibling. Keeping `wsgikit` as the import name under another distribution name would collide with
-  the 2012 package in any environment that has both. The directory stays `D:\code\wsgikit` until the owner chooses.
+- **P1, the name. Settled 2026-12-26: `wsgigate`**, as the distribution and import name. The owner chose it; the
+  directory was renamed from `D:\code\wsgikit` the same day. What was checked, on 2026-12-25: `wsgikit` is free on
+  crates.io and **taken on PyPI** (`wsgikit` 0.2.7, "Python tools for WSGI applications", last uploaded 2012-10-31).
+  PEP 541 section 5.3 allows an abandoned name to be transferred only when, among other things, the candidate shows
+  "why a fork under a different name is not an acceptable workaround", and never against a reachable owner, so a
+  transfer was not to be expected. `wsgigate` was free on PyPI and crates.io that day, as were `wsgibridge`,
+  `gatewsgi`, `wsgilink`, `wsgigatekit` and `wsgihostkit`. Free is not reserved: nothing is registered on PyPI, and
+  registering it needs the owner's word. `mxweb`'s documents still say `wsgikit` (W17); that is for `mxweb`'s own
+  session.
 
 - **P2, how Python is connected.** Recommended: a separate Python process that speaks the gateway, with an adapter
   on the standard library (`PLAN.md`, "Three ways to connect Python"). Alternatives: embedding the interpreter in a

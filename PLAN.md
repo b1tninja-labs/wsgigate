@@ -1,16 +1,16 @@
-# wsgikit: a WSGI application behind the kit's gateway
+# wsgigate: a WSGI application behind the kit's gateway
 
-Plan written 2026-12-25. `wsgikit` is a working name and is **taken on PyPI** (`ROADMAP.md`, P1). No code exists and
+Plan written 2026-12-25. The name `wsgigate` was chosen by the owner on 2026-12-26 (`ROADMAP.md`, P1); the plan was first written as `wsgikit`, which is taken on PyPI. No code exists and
 nothing in this directory runs. Untiered and unsequenced in `PORTFOLIO.md`. **Blocked:** the gateway protocol it
 speaks is a row of the web application kit (`../webappkit/PLAN.md`, `gw.frame`) that does not exist yet.
 
 ## The idea
 
 The web application kit joins an application's processes with a gateway: a request and a trusted context in, a
-response out, over a local socket. Its service end calls a Rust `Handler`. `wsgikit` is a second service end,
+response out, over a local socket. Its service end calls a Rust `Handler`. `wsgigate` is a second service end,
 written in Python, that calls a WSGI application (PEP 3333) instead.
 
-    browser ── reverse proxy ──> edge (Rust, the kit) ── gateway, local socket ──> wsgikit (Python) ──> application(environ, start_response)
+    browser ── reverse proxy ──> edge (Rust, the kit) ── gateway, local socket ──> wsgigate (Python) ──> application(environ, start_response)
 
 The owner asked for it on 2026-12-25 as a project of its own (`mxweb/ROADMAP.md` W17), and asked that Python not be
 presented as the best route. It is not:
@@ -109,7 +109,7 @@ the suite runs every test application through it *(web: the `wsgiref` documentat
   context. This is the main thing an existing application must change, and the reason this is not "run any WSGI
   application unmodified". P5 is whether to relax it.
 - **The kit's guards still apply.** The edge has already checked the session, the fetch metadata and the limits for
-  the route before Python sees the request. `wsgikit` does not repeat them and cannot weaken them.
+  the route before Python sees the request. `wsgigate` does not repeat them and cannot weaken them.
 - **No listening on the network.** It accepts on the gateway socket only, and refuses a routable address.
 
 ## ASGI
@@ -129,8 +129,16 @@ Out of scope for the first version (P3).
 
 What is kept open: the gateway streams content both ways in frames and signals a closed connection, which is what an
 ASGI `http` scope needs (`http.request`, `http.response.start`, `http.response.body`, `http.disconnect` *(web)*). A
-later ASGI adapter would be a second module over the same codec. If it is ever built, the name `wsgikit` is too
-narrow, which P1 should bear in mind.
+later ASGI adapter would be a second module over the same codec. If it is ever built it is a sibling package with its own name; `wsgigate`
+stays the WSGI one.
+
+## Templates are not the reason
+
+On 2026-12-26 the owner wondered whether a wish for a Jinja2-like template engine is where hosting Python becomes
+useful. `../webappkit/docs/templates.md` looks at it (the kit's owner decision K9) and recommends against using this
+gateway for that: a template engine does not need WSGI, and the pages that want templates are sign-in and tenant
+pages. What this project is for is unchanged: running an existing Python application, with whatever templates it
+already has, behind the edge.
 
 ## Layering
 
@@ -138,7 +146,7 @@ narrow, which P1 should bear in mind.
 |---|---|
 | the kit's edge (Rust) | HTTP, the session, the guards, the limits, the gateway's client end, the choice of socket |
 | the gateway protocol (the kit's `gw.*` rows) | the frames and the vectors; changed only in the kit |
-| **wsgikit** (Python) | the gateway's service end, `environ`, `start_response`, the worker pool, the runner |
+| **wsgigate** (Python) | the gateway's service end, `environ`, `start_response`, the worker pool, the runner |
 | the WSGI application | its routes and responses; it reads the account from the context |
 
 ## Security requirements
@@ -154,7 +162,7 @@ From `mxweb/docs/threat-model.md` and the kit's plan.
    response.
 5. No real environment variable is set from a request, and `os.environ` is not copied into `environ`.
 6. The process is confined by the service manager like any other behind the gateway: its own user, its own files, no
-   network. `wsgikit` needs nothing that would stop that.
+   network. `wsgigate` needs nothing that would stop that.
 7. No third-party code at run time.
 
 ## Milestones

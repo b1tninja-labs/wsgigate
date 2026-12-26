@@ -1,7 +1,7 @@
 # Instructions for coding agents
 
-**Plan only. No code, no `pyproject.toml`, no runnable command in this directory.** `wsgikit` is a working name, and
-it is **taken on PyPI** (`ROADMAP.md`, P1). Do not scaffold a package until the owner sequences the project in
+**Plan only. No code, no `pyproject.toml`, no runnable command in this directory.** The name is `wsgigate`, chosen by
+the owner on 2026-12-26 (`ROADMAP.md`, P1); the directory was `wsgikit` before that, a name taken on PyPI. Do not scaffold a package until the owner sequences the project in
 `D:\code\PORTFOLIO.md` and the gateway's wire format is frozen (`../webappkit/ROADMAP.md`, K7). That format does not
 exist yet, so this project is blocked.
 
