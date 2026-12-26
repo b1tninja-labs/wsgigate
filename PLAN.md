@@ -42,7 +42,14 @@ on 2026-12-12 and not chosen (`mxweb/PLAN.md`, `mxweb/docs/server-stack.md`). It
 | Second implementation of anything | no | no | yes: the gateway codec, in Python, held to the kit's vectors |
 | Fits the portfolio's rules | no (`unsafe`, a third-party dependency) | no (the same) | yes |
 
-**Recommended: C.** The threat model that produced the gateway (`mxweb/docs/threat-model.md`, T6 and requirements 17
+**Settled by the owner on 2026-12-26 (`ROADMAP.md`, P2): C, with the gateway codec taken from the kit's Rust code
+through a Python binding.** That is not B: in B the Rust HTTP server and the internet-facing parser move into the
+Python process, while here Python keeps its own process and socket and imports only the codec and the service end
+of the gateway. The table's rows for C change in three places: third-party code is PyO3 in the kit's binding crate,
+distribution is an `abi3` wheel per platform beside this pure-Python package, and nothing is implemented a second
+time. `unsafe` is confined to that binding crate, as `isotpkit` does it.
+
+The recommendation as first written, on 2026-12-25, was C with a standard-library codec: the threat model that produced the gateway (`mxweb/docs/threat-model.md`, T6 and requirements 17
 and 18) wants the process that parses the internet to hold nothing and every other process to hold only what it
 needs. A and B put the interpreter, and every extension module a framework imports, inside a process that design
 tried to keep small. C costs a socket hop and a codec written twice, and both costs are bounded and testable. A and B
@@ -50,15 +57,16 @@ were assessed from their shape; neither `PyO3` nor the CPython embedding documen
 
 ## Scope
 
-- The gateway's **service end in Python**, standard library only: accept on a Unix socket (loopback TCP with the
+- The gateway's **service end in Python**, using the kit's codec through its binding wheel (P2); the socket, the
+  worker pool and everything WSGI are Python on the standard library: accept on a Unix socket (loopback TCP with the
   per-start secret for development on Windows), check the hello, read the context, head and content frames, write
   the response frames.
 - A **conforming WSGI server side** over it (below).
 - The **context in `environ`**, under this gateway's own keys.
 - A **runner**: `python -m <package> module:callable --socket PATH`, with a bounded worker pool, limits and an
   orderly stop.
-- A **test client** in Python that speaks the edge's side of the gateway, so the adapter is tested without a Rust
-  build, against the same vectors as the kit.
+- A **test client** in Python that speaks the edge's side of the gateway through the same binding, so the adapter is
+  tested with the wheel installed and without running the edge.
 
 ## What a conforming WSGI server must do
 
@@ -146,8 +154,8 @@ reminded that the portfolio can make Python bindings. Two things follow here (`.
   the kit's `py/` crate), not from a second implementation in Python. The comparison below this plan's "Three ways
   to connect Python" argued against an extension module on the grounds of `unsafe` and third-party bindings; the
   portfolio already accepts both in a dedicated binding crate (`isotpkit`, `fakeprint-python`), and the process
-  boundary, which was the point of that comparison, is kept. Rows `gw.*` below that say the codec is written here
-  now mean "the binding is used here"; they are to be rewritten when P2 is answered.
+  boundary, which was the point of that comparison, is kept. The owner settled P2 this way the same day, and rows
+  `gw.codec` and `gw.hostile` were rewritten for it.
 
 Jinja2 and MarkupSafe are third-party and become run-time dependencies of the render peer, pinned.
 
@@ -174,16 +182,18 @@ From `mxweb/docs/threat-model.md` and the kit's plan.
 5. No real environment variable is set from a request, and `os.environ` is not copied into `environ`.
 6. The process is confined by the service manager like any other behind the gateway: its own user, its own files, no
    network. `wsgigate` needs nothing that would stop that.
-7. No third-party code at run time.
+7. No third-party code at run time beyond the kit's binding wheel, and for the render peer Jinja2 and MarkupSafe,
+   pinned. A hosted application's own dependencies are its own.
 
 ## Milestones
 
-Each ends in something that can be run and shown. None can start before the kit's M3 freezes the wire format.
+Each ends in something that can be run and shown. None can start before the kit's gateway (its M3) and its Python
+binding (its row `py.binding`) exist.
 
 | Milestone | What | Done when |
 |---|---|---|
 | M0 | Decisions and sources | P1 to P9 in `ROADMAP.md` are answered; PEP 3333 section 6 is read; the kit's `gw.frame` is `[ok]` |
-| M1 | **Codec and test client** | the Python codec passes the kit's gateway vectors in both directions; mutated frames raise and never hang |
+| M1 | **Binding and test client** | the kit's wheel installs; a Python test client and a Python service end exchange a request through it; a mutated frame raises one Python exception and never hangs or aborts the interpreter |
 | M2 | **Adapter** | a small test application and a streaming one, each wrapped in `wsgiref.validate.validator`, answer through the Python test client with no validator error |
 | M3 | **Runner, behind the real edge** | `python -m <package> module:app --socket PATH` serves a request that came through the kit's edge binary; the application sees the edge's account; a request with a forged context in its fields does not change it |
 | M4 | **Limits and stop** | a stuck application, a full queue and an oversized frame are each refused without affecting another request; a stop signal finishes requests in flight |
@@ -194,9 +204,9 @@ Each ends in something that can be run and shown. None can start before the kit'
 | Id | Spec | Status | Where | Evidence | Rung |
 |---|---|---|---|---|---|
 | `src.read` | docs/sources.md | [ ] | docs | to be written: PEP 3333 section 6 and the kit's wire format are read and recorded | 0 |
-| `gw.codec` | `../webappkit` `gw.frame` (not yet written) | [ ] | codec | to be written: every vector of the kit decodes and encodes to the same octets | 1 |
+| `gw.codec` | `../webappkit` `py.binding`, `gw.frame` (neither written) | [ ] | binding use | to be written: the service end imports the kit's wheel and no frame is encoded or decoded by Python code in this repository | 1 |
 | `gw.hello` | `../webappkit` `gw.hello` | [ ] | codec | to be written: a wrong version or secret closes before a request is read | 1 |
-| `gw.hostile` | this document, requirement 2 | [ ] | codec | to be written: truncated and mutated frames raise one error type; no read is sized from an unchecked length | 1 |
+| `gw.hostile` | this document, requirement 2 | [ ] | binding use | to be written: truncated and mutated frames surface as one Python exception type; none panics across the binding or ends the process | 1 |
 | `wsgi.call` | PEP 3333 section 5 | [ ] | adapter | to be written: positional call; `environ` is exactly `dict` | 2 |
 | `wsgi.environ` | PEP 3333 section 5.1 | [ ] | adapter | to be written: each required variable is present with the stated type; empty ones are absent; `validator` passes | 2 |
 | `wsgi.input` | PEP 3333 section 5.1 | [ ] | adapter | to be written: `read`, `readline`, `readlines` and iteration over content frames; end of file at the request's end | 2 |

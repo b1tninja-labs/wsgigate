@@ -8,12 +8,11 @@ Plan only, written 2026-12-25. Untiered and unsequenced. No `pyproject.toml`, no
 registry entry, no issue or board item: each needs the owner's word.
 
 **Blocked.** The gateway's wire format is row `gw.frame` of the web application kit (`../webappkit/PLAN.md`), which
-is itself a plan. Nothing here starts before that row is closed and the format is frozen (`../webappkit/ROADMAP.md`,
-K7). Nothing in `mxweb` waits for this project.
+is itself a plan. Nothing here starts before that row is closed and the kit's Python binding exists (`py.binding`; P2 below). Nothing in `mxweb` waits for this project.
 
 ## Owner decisions
 
-Each has a recommendation. P1 is settled; the rest are open.
+Each has a recommendation. P1 and P2 are settled; P3 to P9 are open.
 
 - **P1, the name. Settled 2026-12-26: `wsgigate`**, as the distribution and import name. The owner chose it; the
   directory was renamed from `D:\code\wsgikit` the same day. What was checked, on 2026-12-25: `wsgikit` is free on
@@ -25,13 +24,13 @@ Each has a recommendation. P1 is settled; the rest are open.
   registering it needs the owner's word. `mxweb`'s documents still say `wsgikit` (W17); that is for `mxweb`'s own
   session.
 
-- **P2, how Python is connected.** Recommendation changed on 2026-12-26, after the owner pointed at the portfolio's
-  Python bindings: still **a separate Python process** behind the gateway, but its gateway end is the kit's Rust
-  codec through a PyO3 binding (`../webappkit/PLAN.md`, row `py.binding`), not an adapter written again on the
-  standard library. One codec, one set of vectors; the cost is a wheel per platform where pure Python needed none.
-  Not recommended, as before: embedding the interpreter in the edge, or running the Rust server inside the Python
-  process, because either removes the process boundary. The first version of this plan recommended a standard
-  library adapter and called the binding a non-starter; that was written without the binding precedent in view.
+- **P2, how Python is connected. Settled 2026-12-26: a separate Python process, with the binding.** The owner's
+  words: "go with the binding for P2". Python keeps its own process and socket behind the gateway, and its gateway
+  end is the kit's Rust codec through a PyO3 binding (`../webappkit/PLAN.md`, row `py.binding`), not an adapter
+  written again on the standard library. One codec, one set of vectors; the cost is a wheel per platform. Still
+  excluded: embedding the interpreter in the edge, or running the Rust HTTP server inside the Python process, because
+  either removes the process boundary. The first version of this plan recommended a standard-library codec and ruled
+  the binding out; that was written without `isotpkit`'s and `fakeprint-python`'s precedent in view.
 
 - **P3, ASGI.** Recommended: not in the first version, with the gateway kept able to carry it (`PLAN.md`, "ASGI").
   Alternative: plan both from the start, which makes the adapter an asyncio program and the name wrong.
