@@ -25,16 +25,20 @@ Each has a recommendation. P1 is settled; the rest are open.
   registering it needs the owner's word. `mxweb`'s documents still say `wsgikit` (W17); that is for `mxweb`'s own
   session.
 
-- **P2, how Python is connected.** Recommended: a separate Python process that speaks the gateway, with an adapter
-  on the standard library (`PLAN.md`, "Three ways to connect Python"). Alternatives: embedding the interpreter in a
-  Rust process, or a Python extension module around the Rust server; both need `unsafe` and third-party bindings and
-  remove the process boundary the gateway exists to provide.
+- **P2, how Python is connected.** Recommendation changed on 2026-12-26, after the owner pointed at the portfolio's
+  Python bindings: still **a separate Python process** behind the gateway, but its gateway end is the kit's Rust
+  codec through a PyO3 binding (`../webappkit/PLAN.md`, row `py.binding`), not an adapter written again on the
+  standard library. One codec, one set of vectors; the cost is a wheel per platform where pure Python needed none.
+  Not recommended, as before: embedding the interpreter in the edge, or running the Rust server inside the Python
+  process, because either removes the process boundary. The first version of this plan recommended a standard
+  library adapter and called the binding a non-starter; that was written without the binding precedent in view.
 
 - **P3, ASGI.** Recommended: not in the first version, with the gateway kept able to carry it (`PLAN.md`, "ASGI").
   Alternative: plan both from the start, which makes the adapter an asyncio program and the name wrong.
 
-- **P4, Python version and dependencies.** Recommended: Python 3.12 or newer, as the workspace requires, and the
-  standard library only at run time. `wsgiref.types` (3.11) gives the type names and `wsgiref.validate` the checks.
+- **P4, Python version and dependencies.** Recommended: Python 3.12 or newer, as the workspace requires. At run time:
+  the kit's binding wheel, and for the render peer Jinja2 and MarkupSafe, pinned; nothing else. The WSGI runner
+  itself needs only the binding and the standard library. `wsgiref.types` (3.11) gives the type names and `wsgiref.validate` the checks.
 
 - **P5, cookies for the hosted application.** The edge forwards no `Cookie` (`../webappkit/ROADMAP.md`, K6), so an
   application's own login and cookie session do not work. Recommended: keep that; the application reads the account

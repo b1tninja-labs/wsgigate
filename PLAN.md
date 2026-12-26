@@ -132,13 +132,24 @@ ASGI `http` scope needs (`http.request`, `http.response.start`, `http.response.b
 later ASGI adapter would be a second module over the same codec. If it is ever built it is a sibling package with its own name; `wsgigate`
 stays the WSGI one.
 
-## Templates are not the reason
+## Templates and the binding (2026-12-26)
 
-On 2026-12-26 the owner wondered whether a wish for a Jinja2-like template engine is where hosting Python becomes
-useful. `../webappkit/docs/templates.md` looks at it (the kit's owner decision K9) and recommends against using this
-gateway for that: a template engine does not need WSGI, and the pages that want templates are sign-in and tenant
-pages. What this project is for is unchanged: running an existing Python application, with whatever templates it
-already has, behind the edge.
+The owner settled the kit's K9 on 2026-12-26: templates are Jinja2 templates, rendered by Jinja2 itself, and
+reminded that the portfolio can make Python bindings. Two things follow here (`../webappkit/docs/templates.md`,
+"What was decided"), and they change parts of this plan written the day before:
+
+- **A render peer.** Besides the WSGI runner, this repository is the recommended home of a second entry point: a
+  small process that holds a Jinja2 environment and answers the kit's `render(name, data)` over the gateway. A Rust
+  application that renders pages depends on it. Hosting a WSGI application stays optional; the render peer is not
+  optional for an application that uses templates.
+- **The gateway codec comes from the kit's Rust code through a binding** (PyO3, maturin, an `abi3` wheel, built from
+  the kit's `py/` crate), not from a second implementation in Python. The comparison below this plan's "Three ways
+  to connect Python" argued against an extension module on the grounds of `unsafe` and third-party bindings; the
+  portfolio already accepts both in a dedicated binding crate (`isotpkit`, `fakeprint-python`), and the process
+  boundary, which was the point of that comparison, is kept. Rows `gw.*` below that say the codec is written here
+  now mean "the binding is used here"; they are to be rewritten when P2 is answered.
+
+Jinja2 and MarkupSafe are third-party and become run-time dependencies of the render peer, pinned.
 
 ## Layering
 

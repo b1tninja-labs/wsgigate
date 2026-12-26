@@ -9,12 +9,14 @@ exist yet, so this project is blocked.
 decisions as prose. Do not add an `Id`/`Status` table to `ROADMAP.md`: the planning tools would read it as the
 matrix.
 
-- This is an **optional** gateway. Nothing in `mxweb` or in the web application kit depends on it, and no document
-  here presents Python as the recommended way to write an application: Rust handlers are first-class, Python is a
-  process away.
+- Hosting a WSGI application is **optional**: nothing in `mxweb` or in the web application kit depends on it. The
+  render peer (Jinja2, the kit's K9) is different: an application that renders templates depends on it. Either way,
+  handlers are written in Rust first: no document here presents Python as the recommended way to write an
+  application, and Python is always a process away.
 - Never state a PEP or RFC section or normative wording from memory: read it through `primarysource` (the `pep`
   collection has PEP 3333) and record it in `docs/sources.md`.
-- Standard library only at run time. No extension module, no embedded interpreter, no Rust in this repository.
+- At run time: the standard library, the kit's binding wheel (the gateway codec, built in the kit's `py/` crate), and
+  for the render peer Jinja2 and MarkupSafe, pinned. No embedded interpreter and no Rust in this repository.
 - The trusted context reaches the application under this gateway's own `environ` keys, never as an `HTTP_` variable,
   and no `HTTP_` variable is ever read to build it.
 - The gateway protocol is defined by the kit. Do not extend or reinterpret it here; a need is an ask for the kit's
