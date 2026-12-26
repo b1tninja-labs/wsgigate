@@ -1,0 +1,213 @@
+# wsgikit: a WSGI application behind the kit's gateway
+
+Plan written 2026-12-25. `wsgikit` is a working name and is **taken on PyPI** (`ROADMAP.md`, P1). No code exists and
+nothing in this directory runs. Untiered and unsequenced in `PORTFOLIO.md`. **Blocked:** the gateway protocol it
+speaks is a row of the web application kit (`../webappkit/PLAN.md`, `gw.frame`) that does not exist yet.
+
+## The idea
+
+The web application kit joins an application's processes with a gateway: a request and a trusted context in, a
+response out, over a local socket. Its service end calls a Rust `Handler`. `wsgikit` is a second service end,
+written in Python, that calls a WSGI application (PEP 3333) instead.
+
+    browser ── reverse proxy ──> edge (Rust, the kit) ── gateway, local socket ──> wsgikit (Python) ──> application(environ, start_response)
+
+The owner asked for it on 2026-12-25 as a project of its own (`mxweb/ROADMAP.md` W17), and asked that Python not be
+presented as the best route. It is not:
+
+- **It is optional.** Nothing in `mxweb` depends on it, and nothing in the kit does. `mxweb`'s own services are Rust
+  handlers.
+- **Rust handlers are first-class.** They are typed, in process or behind the same gateway, and share the kit's
+  guards. A Python application is a process away, pays a copy per request, and gets the context as dictionary
+  entries.
+- **What it is for:** putting an existing or small Python application (a report page, an internal tool, something a
+  framework already does well) behind the same edge, sign-in and confinement as everything else, without giving it
+  the internet, a cookie or a secret.
+
+`rustgi`, a third-party WSGI server written in Rust that runs inside the Python process, was considered for `mxweb`
+on 2026-12-12 and not chosen (`mxweb/PLAN.md`, `mxweb/docs/server-stack.md`). It is the second option below.
+
+## Three ways to connect Python
+
+| | A. Embed the interpreter in the Rust process | B. A Python extension module that wraps the Rust code | C. A separate Python process that speaks the gateway |
+|---|---|---|---|
+| What runs where | the edge or a service links `libpython` and calls the application | the Rust HTTP server is loaded into the Python process (the `rustgi` shape) | Python has its own process and its own socket |
+| Needs `unsafe` | yes: the CPython C API is a foreign interface | yes, for the same reason | no |
+| Third-party code | bindings such as `PyO3`, or our own over the C API | `PyO3` and a wheel builder | none: the standard library |
+| Process boundary | none: a fault in Python or in any C extension it imports is a fault in the Rust process | none, and the parser of internet input sits in the application's process | the gateway socket; each side has its own user, files and network |
+| What a bug in the Python application reaches | everything the Rust process holds | everything, plus the listening socket | what its own process was given |
+| Distribution | a binary tied to one Python build | a wheel per platform and Python version | one pure-Python wheel |
+| Concurrency | the interpreter's lock inside our thread pool | the same | Python's own threads or processes, behind a bounded connection pool |
+| Cost per request | a call | a call | a local socket round trip and a copy of the content |
+| Second implementation of anything | no | no | yes: the gateway codec, in Python, held to the kit's vectors |
+| Fits the portfolio's rules | no (`unsafe`, a third-party dependency) | no (the same) | yes |
+
+**Recommended: C.** The threat model that produced the gateway (`mxweb/docs/threat-model.md`, T6 and requirements 17
+and 18) wants the process that parses the internet to hold nothing and every other process to hold only what it
+needs. A and B put the interpreter, and every extension module a framework imports, inside a process that design
+tried to keep small. C costs a socket hop and a codec written twice, and both costs are bounded and testable. A and B
+were assessed from their shape; neither `PyO3` nor the CPython embedding documentation was read (`docs/sources.md`).
+
+## Scope
+
+- The gateway's **service end in Python**, standard library only: accept on a Unix socket (loopback TCP with the
+  per-start secret for development on Windows), check the hello, read the context, head and content frames, write
+  the response frames.
+- A **conforming WSGI server side** over it (below).
+- The **context in `environ`**, under this gateway's own keys.
+- A **runner**: `python -m <package> module:callable --socket PATH`, with a bounded worker pool, limits and an
+  orderly stop.
+- A **test client** in Python that speaks the edge's side of the gateway, so the adapter is tested without a Rust
+  build, against the same vectors as the kit.
+
+## What a conforming WSGI server must do
+
+Read in PEP 3333 through `primarysource` on 2026-12-25 (sections 4.3 and 5 to 5.8; section 6 was not read). Each
+line is a row below.
+
+- Call the application with two positional arguments. `environ` is a built-in `dict`, never a subclass (section 5).
+- Put in `environ`: `REQUEST_METHOD`; `SCRIPT_NAME` and `PATH_INFO`; `QUERY_STRING`, `CONTENT_TYPE` and
+  `CONTENT_LENGTH` when not empty; `SERVER_NAME` and `SERVER_PORT`, never empty; `SERVER_PROTOCOL`; an `HTTP_`
+  variable for each request field. Every CGI value is a `str`; a variable with no value is left out (5.1).
+- Put in `environ`: `wsgi.version` as `(1, 0)`, `wsgi.url_scheme`, `wsgi.input`, `wsgi.errors`, `wsgi.multithread`,
+  `wsgi.multiprocess`, `wsgi.run_once` (5.1). Its own variables are lower case with a prefix unique to the gateway.
+- `wsgi.input` has `read(size)`, `readline()`, `readlines(hint)` and iteration, and should report end of file at the
+  request's length; `wsgi.errors` has `write`, `writelines` and `flush` (5.1).
+- `start_response(status, response_headers, exc_info=None)` returns a `write` callable. It must not send the head:
+  the head goes out with the first non-empty block or when the iterable is exhausted. A second call without
+  `exc_info` is an error; with `exc_info` after the head was sent it must raise (5.2).
+- Status and field values hold no control characters. An application that sets a hop-by-hop field should be refused
+  with an error (5.2, 5.7).
+- A field HTTP requires that the application left out must be added by the server (5.2). Here the edge and `httpkit`
+  add `Date`, the length or the chunked coding, and `Connection`.
+- Each block the application yields is passed on before the next is asked for, and is never held back (5, 5.3).
+  Through the gateway that is one content frame per block, written at once.
+- If the iterable has `close()`, call it when the request ends, however it ends (5).
+- With a `Content-Length` from the application, send no more than it says (5.2.1).
+- Strings are ISO-8859-1 code points only, both ways; content is `bytes` (5.4).
+- Catch and log an exception from the application or its iterable (5.5).
+- `Expect: 100-continue` is handled without the application's help (5.6). The edge answers it when it asks
+  `httpkit` for the content, before the request crosses the gateway.
+- Inbound hop-by-hop handling, such as the chunked coding, is the server's (5.7). The edge has done it: the content
+  frames carry decoded content.
+- Offer a way to run the application in one thread (5.8).
+
+`wsgiref.validate.validator` from the standard library wraps an application and checks both sides of this contract;
+the suite runs every test application through it *(web: the `wsgiref` documentation)*.
+
+## What the gateway adds, and what WSGI applications lose
+
+- **The context.** `environ` gets the request id, the origin, the account and session kind when there is one, and the
+  access the route declared, under keys with this gateway's prefix (P6). They are built from the context frame and
+  from nothing else.
+- **No `HTTP_` variable is trusted, and some are not made.** RFC 3875 section 4.1.18 turns `-` into `_`, so a field
+  name that contains `_` could be mistaken for another; such fields are dropped. `Proxy` is dropped: as `HTTP_PROXY`
+  it is read by HTTP client libraries as a proxy setting (httpoxy, *(web)*; the page says WSGI itself is not
+  affected because it sets no real environment variable, and the field is dropped all the same).
+- **No cookies.** The edge forwards neither `Cookie` nor `Authorization` (`../webappkit/ROADMAP.md`, K6), so a
+  framework's own login and cookie session do not work as they stand: the application takes the account from the
+  context. This is the main thing an existing application must change, and the reason this is not "run any WSGI
+  application unmodified". P5 is whether to relax it.
+- **The kit's guards still apply.** The edge has already checked the session, the fetch metadata and the limits for
+  the route before Python sees the request. `wsgikit` does not repeat them and cannot weaken them.
+- **No listening on the network.** It accepts on the gateway socket only, and refuses a routable address.
+
+## ASGI
+
+Out of scope for the first version (P3).
+
+- It is not a PEP. The specification is kept in the `django/asgiref` repository *(web)*; core version 3.0, HTTP and
+  WebSocket 2.5 *(web)*. No PEP for it was found in `primarysource`'s `pep` collection, which holds PEP 333, PEP 3333
+  and the unadopted PEP 444.
+- An ASGI application is a coroutine, `application(scope, receive, send)`, and needs an event loop *(web)*. The
+  adapter would become an asyncio program, a different design from a thread calling a function.
+- Half of what ASGI adds cannot cross this edge: `httpkit` ignores `Upgrade`, so there are no WebSockets, and
+  `conn` does not read and write content at once.
+- The standard library implements WSGI (`wsgiref`) and nothing for ASGI *(web, and unverified for the second half)*.
+- The specification says a WSGI application can be run under ASGI in a thread pool *(web)*; the reverse, an ASGI
+  application under WSGI, is not offered.
+
+What is kept open: the gateway streams content both ways in frames and signals a closed connection, which is what an
+ASGI `http` scope needs (`http.request`, `http.response.start`, `http.response.body`, `http.disconnect` *(web)*). A
+later ASGI adapter would be a second module over the same codec. If it is ever built, the name `wsgikit` is too
+narrow, which P1 should bear in mind.
+
+## Layering
+
+| Layer | Owns |
+|---|---|
+| the kit's edge (Rust) | HTTP, the session, the guards, the limits, the gateway's client end, the choice of socket |
+| the gateway protocol (the kit's `gw.*` rows) | the frames and the vectors; changed only in the kit |
+| **wsgikit** (Python) | the gateway's service end, `environ`, `start_response`, the worker pool, the runner |
+| the WSGI application | its routes and responses; it reads the account from the context |
+
+## Security requirements
+
+From `mxweb/docs/threat-model.md` and the kit's plan.
+
+1. The context comes from the context frame only. No request field, query or content can set it.
+2. The service end accepts only on a local socket whose permissions admit the edge, checks the hello, and closes on
+   any frame it does not understand.
+3. Limits: frame sizes from the hello; head and content size; workers; time per request; a queue that refuses when
+   full instead of growing. A slow or stuck application costs one worker, not the service.
+4. Nothing from the context or the content is logged; an exception's text goes to `wsgi.errors` and never into the
+   response.
+5. No real environment variable is set from a request, and `os.environ` is not copied into `environ`.
+6. The process is confined by the service manager like any other behind the gateway: its own user, its own files, no
+   network. `wsgikit` needs nothing that would stop that.
+7. No third-party code at run time.
+
+## Milestones
+
+Each ends in something that can be run and shown. None can start before the kit's M3 freezes the wire format.
+
+| Milestone | What | Done when |
+|---|---|---|
+| M0 | Decisions and sources | P1 to P9 in `ROADMAP.md` are answered; PEP 3333 section 6 is read; the kit's `gw.frame` is `[ok]` |
+| M1 | **Codec and test client** | the Python codec passes the kit's gateway vectors in both directions; mutated frames raise and never hang |
+| M2 | **Adapter** | a small test application and a streaming one, each wrapped in `wsgiref.validate.validator`, answer through the Python test client with no validator error |
+| M3 | **Runner, behind the real edge** | `python -m <package> module:app --socket PATH` serves a request that came through the kit's edge binary; the application sees the edge's account; a request with a forged context in its fields does not change it |
+| M4 | **Limits and stop** | a stuck application, a full queue and an oversized frame are each refused without affecting another request; a stop signal finishes requests in flight |
+| M5 | **A framework** | one real framework's sample application runs behind the edge with the account taken from the context (P8) |
+
+## Obligations
+
+| Id | Spec | Status | Where | Evidence | Rung |
+|---|---|---|---|---|---|
+| `src.read` | docs/sources.md | [ ] | docs | to be written: PEP 3333 section 6 and the kit's wire format are read and recorded | 0 |
+| `gw.codec` | `../webappkit` `gw.frame` (not yet written) | [ ] | codec | to be written: every vector of the kit decodes and encodes to the same octets | 1 |
+| `gw.hello` | `../webappkit` `gw.hello` | [ ] | codec | to be written: a wrong version or secret closes before a request is read | 1 |
+| `gw.hostile` | this document, requirement 2 | [ ] | codec | to be written: truncated and mutated frames raise one error type; no read is sized from an unchecked length | 1 |
+| `wsgi.call` | PEP 3333 section 5 | [ ] | adapter | to be written: positional call; `environ` is exactly `dict` | 2 |
+| `wsgi.environ` | PEP 3333 section 5.1 | [ ] | adapter | to be written: each required variable is present with the stated type; empty ones are absent; `validator` passes | 2 |
+| `wsgi.input` | PEP 3333 section 5.1 | [ ] | adapter | to be written: `read`, `readline`, `readlines` and iteration over content frames; end of file at the request's end | 2 |
+| `wsgi.start` | PEP 3333 section 5.2 | [ ] | adapter | to be written: no frame is written before the first non-empty block; the `exc_info` rules each behave as stated | 2 |
+| `wsgi.fields` | PEP 3333 sections 5.2, 5.7 | [ ] | adapter | to be written: a control character or a hop-by-hop field from the application is an error, logged, and a 500 if the head is unsent | 2 |
+| `wsgi.blocks` | PEP 3333 sections 5, 5.3 | [ ] | adapter | to be written: each yielded block is one frame, written before the next is requested | 2 |
+| `wsgi.close` | PEP 3333 section 5 | [ ] | adapter | to be written: `close()` is called after a normal end, an exception and a client that went away | 2 |
+| `wsgi.length` | PEP 3333 section 5.2.1 | [ ] | adapter | to be written: content past the application's `Content-Length` is not sent; too little ends in an abort frame | 2 |
+| `wsgi.latin1` | PEP 3333 section 5.4 | [ ] | adapter | to be written: field octets map to and from ISO-8859-1; a code point above U+00FF from the application is an error | 2 |
+| `wsgi.errors` | PEP 3333 section 5.5 | [ ] | adapter | to be written: an exception is logged to `wsgi.errors`; its text is not in the response | 2 |
+| `wsgi.thread` | PEP 3333 section 5.8 | [ ] | runner | to be written: a one-worker setting; `wsgi.multithread` says what is true | 3 |
+| `ctx.environ` | requirement 1; P6 | [ ] | adapter | to be written: the context keys equal the context frame; a request with every field forged leaves them unchanged | 3 |
+| `ctx.no-underscore` | RFC 3875 section 4.1.18 | [ ] | adapter | to be written: a field name with `_`, and `Proxy`, make no `HTTP_` variable | 2 |
+| `ctx.no-env` | requirement 5 | [ ] | adapter | to be written: `environ` holds nothing of `os.environ`; no request changes `os.environ` | 2 |
+| `run.socket` | requirement 2 | [ ] | runner | to be written: a routable address is refused; the socket's mode admits only the configured peer | 3 |
+| `run.limits` | requirement 3 | [ ] | runner | to be written: a stuck application, a full queue and an oversized frame are each refused while another request is served | 4 |
+| `run.stop` | this document | [ ] | runner | to be written: a stop signal ends accepting and finishes requests in flight within a bound | 4 |
+| `run.e2e` | `../webappkit` M3 | [ ] | runner | to be written: a request through the kit's edge binary reaches the application with the edge's account | 3 |
+| `fw.sample` | P8 | [ ] | tests | to be written: one framework's sample application behind the edge | 5 |
+
+Spec cells carry a section only where it was read and recorded in `docs/sources.md`. No test exists for any row:
+this directory holds no code.
+
+## Non-goals
+
+- An HTTP server. It never parses HTTP and never listens on the network; `wsgiref.simple_server` and the many WSGI
+  servers already do that.
+- FastCGI, SCGI or the uwsgi protocol. The comparison is in `../webappkit/docs/gateway-protocols.md`.
+- Embedding Python in Rust, or Rust in Python.
+- ASGI, WebSockets, HTTP/2 (first version; P3).
+- A web framework, middleware collection or session library.
+- Running an unmodified application that expects its own cookies (unless P5 says otherwise).
+- Anything `mxweb` needs.

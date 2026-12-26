@@ -1,0 +1,23 @@
+# Instructions for coding agents
+
+**Plan only. No code, no `pyproject.toml`, no runnable command in this directory.** `wsgikit` is a working name, and
+it is **taken on PyPI** (`ROADMAP.md`, P1). Do not scaffold a package until the owner sequences the project in
+`D:\code\PORTFOLIO.md` and the gateway's wire format is frozen (`../webappkit/ROADMAP.md`, K7). That format does not
+exist yet, so this project is blocked.
+
+`PLAN.md` holds the design and the obligations table, `docs/sources.md` what was read, `ROADMAP.md` the open owner
+decisions as prose. Do not add an `Id`/`Status` table to `ROADMAP.md`: the planning tools would read it as the
+matrix.
+
+- This is an **optional** gateway. Nothing in `mxweb` or in the web application kit depends on it, and no document
+  here presents Python as the recommended way to write an application: Rust handlers are first-class, Python is a
+  process away.
+- Never state a PEP or RFC section or normative wording from memory: read it through `primarysource` (the `pep`
+  collection has PEP 3333) and record it in `docs/sources.md`.
+- Standard library only at run time. No extension module, no embedded interpreter, no Rust in this repository.
+- The trusted context reaches the application under this gateway's own `environ` keys, never as an `HTTP_` variable,
+  and no `HTTP_` variable is ever read to build it.
+- The gateway protocol is defined by the kit. Do not extend or reinterpret it here; a need is an ask for the kit's
+  own session.
+- Python 3.12 or newer, `from __future__ import annotations`, and the other rules of `D:\code\AGENTS.md`. Never run a
+  formatter or linter from `D:\code`. Stage named paths. Commit with the git-config identity and no AI trailer.

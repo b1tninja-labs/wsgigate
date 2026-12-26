@@ -1,0 +1,61 @@
+# Sources
+
+Read on 2026-12-25. PEP and RFC text through the `primarysource` tools; a section listed as read was read in whole.
+*(web)* marks a page fetched by a research agent that day through a tool that summarises each page: nothing from
+such a page was re-read by the author, and quotations from them are as relayed.
+
+## Specifications, through `primarysource`
+
+| Source | Used for | Read |
+|---|---|---|
+| PEP 3333, Python Web Server Gateway Interface v1.0.1 (Final; `pep` collection at commit 155e5bee7d98) | what a conforming server must do | sections 4.3, 5, 5.1, 5.2, 5.2.1, 5.3, 5.3.1, 5.3.2, 5.4, 5.5, 5.6, 5.7, 5.8. **Not read:** sections 1 to 4.2, 4.4, 6 (server extension APIs, application configuration, URL reconstruction, `wsgi.file_wrapper`), 7, 8 |
+| PEP 333 (Final, Informational), PEP 444 (Web3) | found by search while looking for ASGI | titles only |
+| PEP 541, Package Index Name Retention | whether the PyPI name could be transferred | section 5.3 |
+| RFC 3875, CGI 1.1 (INFORMATIONAL, independent stream, current) | the `HTTP_` mapping that `environ` inherits | section 4.1.18; status by `rfc_info`. **Not read:** sections 4.1.1 to 4.1.17 |
+
+A search of the `pep` collection for ASGI returned only the three PEPs above. That is evidence that no PEP defines
+ASGI, not proof.
+
+PEP 3333 cites RFC 2616 for the status line, field names, hop-by-hop fields and `Expect`. RFC 2616 is obsolete
+(`httpkit/docs/rfc-map.md`); the current documents are RFC 9110 and RFC 9112, and the sections that replace the ones
+PEP 3333 cites were **not** looked up.
+
+## ASGI and the standard library *(web)*
+
+| Source | Used for |
+|---|---|
+| <https://asgi.readthedocs.io/en/latest/specs/main.html> | core specification 3.0; the `application(scope, receive, send)` coroutine; asyncio-compatible |
+| <https://asgi.readthedocs.io/en/latest/specs/www.html> | HTTP and WebSocket specification 2.5; the `http` scope and its four events; the WSGI compatibility section |
+| <https://asgi.readthedocs.io/en/latest/specs/lifespan.html>, `extensions.html`, `introduction.html` | lifespan events; the extensions; "designed to be a superset of WSGI" |
+| <https://github.com/django/asgiref> | where the specification is kept; `asgiref.wsgi.WsgiToAsgi` runs a WSGI application in a thread pool |
+| <https://docs.python.org/3/library/wsgiref.html> | `wsgiref.validate.validator`, `wsgiref.handlers`, `wsgiref.simple_server`, `wsgiref.types` (added in 3.11) |
+
+Not verified by any page: that ASGI is not a PEP (no page says so), and that the standard library has no ASGI
+implementation (the `wsgiref` page simply does not mention ASGI).
+
+## The gateway and its alternatives
+
+`../webappkit/docs/gateway-protocols.md` and `../webappkit/docs/sources.md` hold the FastCGI, SCGI, uwsgi, AJP and
+HTTP-over-a-socket reading, and <https://httpoxy.org/> *(web)* for the `Proxy` field.
+
+## First-party, read in the tree
+
+| Source | Used for |
+|---|---|
+| `mxweb/docs/architecture.md`, `mxweb/docs/threat-model.md` | the gateway; T6 and requirements 17 and 18 |
+| `mxweb/PLAN.md`, `mxweb/docs/server-stack.md` | what was recorded about `rustgi` (the lines that name it) |
+| `mxweb/ROADMAP.md` | W17 |
+
+## Not read
+
+| Source | Why it matters |
+|---|---|
+| `PyO3`, and CPython's "Embedding Python" and C API documentation | options A and B in `PLAN.md` were judged from their shape: a foreign interface and one process. No detail of either was checked |
+| `rustgi`'s own repository | not re-read; `mxweb/docs/server-stack.md` says it was last checked on 2026-12-13 |
+| Python's `socket` documentation | whether `AF_UNIX` exists on Windows |
+| Any WSGI server's source (gunicorn, waitress, `wsgiref.handlers`) | how others order `start_response`, `write` and `close` |
+
+## Names
+
+`python -m projecthub shells names --index` (PyPI) and `--crates`, and <https://pypi.org/pypi/wsgikit/json>,
+2026-12-25. Results are in `../ROADMAP.md`, P1. GitHub was not checked.
