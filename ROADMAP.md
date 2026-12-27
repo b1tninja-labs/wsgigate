@@ -4,7 +4,8 @@ The obligation matrix is the table in [PLAN.md](PLAN.md). This file adds no rows
 
 ## State
 
-Plan only, written 2026-12-25. Untiered and unsequenced. No `pyproject.toml`, no GitHub repository, no `projecthub`
+Plan only, written 2026-12-25. Tier 4, Wave 5 since 2026-12-27, with a private GitHub repository,
+`b1tninja-labs/wsgigate`, created that day (P9). No `pyproject.toml`, no `projecthub`
 registry entry, no issue or board item: each needs the owner's word.
 
 **Blocked.** The gateway's wire format is row `gw.frame` of the web application kit (`../webappkit/PLAN.md`), which
@@ -14,8 +15,8 @@ is itself a plan. Nothing here starts before that row is closed and the kit's Py
 
 P1 and P2 were settled one at a time. On 2026-12-27 the owner said "go with your recommendations for the rest",
 which settles P3 to P9 as each was recommended below. Three things inside them had no recommendation and stay open:
-whether `REMOTE_USER` is set (P6), which framework the tests use (P8), and the tier, wave, registry entry and GitHub
-repository (P9).
+whether `REMOTE_USER` is set (P6), which framework the tests use (P8), and the `projecthub` registry entry (P9;
+the tier, wave and GitHub repository were settled later that day).
 
 - **P1, the name. Settled 2026-12-26: `wsgigate`**, as the distribution and import name. The owner chose it; the
   directory was renamed from `D:\code\wsgikit` the same day. What was checked, on 2026-12-25: `wsgikit` is free on
@@ -67,8 +68,10 @@ repository (P9).
   repository.** `mxweb/ROADMAP.md` W17 asks when this starts. The kit's own crate then contains no Python and has no
   Python step in its build; the binding crate (`py/`, P2) is built in the kit's repository and this one installs its
   wheel. Set aside: a directory in the kit's repository, which puts a second language and toolchain in a Rust
-  workspace. Still open, because nothing was recommended: tier, wave, a `projecthub` registry entry and a GitHub
-  repository are all unassigned and each needs the owner's word.
+  workspace. Later that day the owner said "sequence both projects and create the github
+  repos": `PORTFOLIO.md` places this at Tier 4, Wave 5, after `webappkit` (my pick, open to ratification), and the
+  repository is `b1tninja-labs/wsgigate`, private (my choice). Still open: a `projecthub` registry entry, which was
+  not asked. Sequencing is not a start, and the name is not registered on PyPI.
 
 ## Follow-ups that are not decisions
 

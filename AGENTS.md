@@ -1,8 +1,8 @@
 # Instructions for coding agents
 
 **Plan only. No code, no `pyproject.toml`, no runnable command in this directory.** The name is `wsgigate`, chosen by
-the owner on 2026-12-26 (`ROADMAP.md`, P1); the directory was `wsgikit` before that, a name taken on PyPI. Do not scaffold a package until the owner sequences the project in
-`D:\code\PORTFOLIO.md` and the gateway's wire format is frozen (`../webappkit/ROADMAP.md`, K7). That format does not
+the owner on 2026-12-26 (`ROADMAP.md`, P1); the directory was `wsgikit` before that, a name taken on PyPI. The project is Tier 4, Wave 5 in
+`D:\code\PORTFOLIO.md` (P9, 2026-12-27). Do not scaffold a package until the owner says to start it and the gateway's wire format is frozen (`../webappkit/ROADMAP.md`, K7). That format does not
 exist yet, so this project is blocked.
 
 `PLAN.md` holds the design and the obligations table, `docs/sources.md` what was read, `ROADMAP.md` the owner
