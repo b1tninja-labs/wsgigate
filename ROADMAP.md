@@ -4,7 +4,7 @@ The obligation matrix is the table in [PLAN.md](PLAN.md). This file adds no rows
 
 ## State
 
-Plan only, written 2026-12-25. Tier 4, Wave 5 since 2026-12-27, with a private GitHub repository,
+Plan only, written 2026-12-25. Tier 4, Wave 5 since 2026-12-27, with a public GitHub repository,
 `b1tninja-labs/wsgigate`, created that day (P9). No `pyproject.toml`, no `projecthub`
 registry entry, no issue or board item: each needs the owner's word.
 
@@ -70,7 +70,7 @@ the tier, wave and GitHub repository were settled later that day).
   wheel. Set aside: a directory in the kit's repository, which puts a second language and toolchain in a Rust
   workspace. Later that day the owner said "sequence both projects and create the github
   repos": `PORTFOLIO.md` places this at Tier 4, Wave 5, after `webappkit` (my pick, open to ratification), and the
-  repository is `b1tninja-labs/wsgigate`, private (my choice). Still open: a `projecthub` registry entry, which was
+  repository is `b1tninja-labs/wsgigate`, created private and made public the same day at the owner's word. Still open: a `projecthub` registry entry, which was
   not asked. Sequencing is not a start, and the name is not registered on PyPI.
 
 ## Follow-ups that are not decisions
