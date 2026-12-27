@@ -12,7 +12,10 @@ is itself a plan. Nothing here starts before that row is closed and the kit's Py
 
 ## Owner decisions
 
-Each has a recommendation. P1 and P2 are settled; P3 to P9 are open.
+P1 and P2 were settled one at a time. On 2026-12-27 the owner said "go with your recommendations for the rest",
+which settles P3 to P9 as each was recommended below. Three things inside them had no recommendation and stay open:
+whether `REMOTE_USER` is set (P6), which framework the tests use (P8), and the tier, wave, registry entry and GitHub
+repository (P9).
 
 - **P1, the name. Settled 2026-12-26: `wsgigate`**, as the distribution and import name. The owner chose it; the
   directory was renamed from `D:\code\wsgikit` the same day. What was checked, on 2026-12-25: `wsgikit` is free on
@@ -32,38 +35,40 @@ Each has a recommendation. P1 and P2 are settled; P3 to P9 are open.
   either removes the process boundary. The first version of this plan recommended a standard-library codec and ruled
   the binding out; that was written without `isotpkit`'s and `fakeprint-python`'s precedent in view.
 
-- **P3, ASGI.** Recommended: not in the first version, with the gateway kept able to carry it (`PLAN.md`, "ASGI").
-  Alternative: plan both from the start, which makes the adapter an asyncio program and the name wrong.
+- **P3, ASGI. Settled 2026-12-27, as recommended:** not in the first version, with the gateway kept able to carry it (`PLAN.md`, "ASGI").
+  Set aside: plan both from the start, which makes the adapter an asyncio program and the name wrong.
 
-- **P4, Python version and dependencies.** Recommended: Python 3.12 or newer, as the workspace requires. At run time:
+- **P4, Python version and dependencies. Settled 2026-12-27, as recommended:** Python 3.12 or newer, as the workspace requires. At run time:
   the kit's binding wheel, and for the render peer Jinja2 and MarkupSafe, pinned; nothing else. The WSGI runner
   itself needs only the binding and the standard library. `wsgiref.types` (3.11) gives the type names and `wsgiref.validate` the checks.
 
-- **P5, cookies for the hosted application.** The edge forwards no `Cookie` (`../webappkit/ROADMAP.md`, K6), so an
-  application's own login and cookie session do not work. Recommended: keep that; the application reads the account
-  from the context. Alternative: per mounted application, a list of cookie names the edge passes through and lets
+- **P5, cookies for the hosted application. Settled 2026-12-27, as recommended, together with K6.** The edge forwards no `Cookie` (`../webappkit/ROADMAP.md`, K6), so an
+  application's own login and cookie session do not work. That is kept; the application reads the account
+  from the context. Set aside: per mounted application, a list of cookie names the edge passes through and lets
   the application set, never one with the `__Host-` prefix and never on an origin that also has the edge's session.
-  This is the same decision as K6 and should be taken once.
+  This is the same decision as K6 and was taken once.
 
-- **P6, how the context appears in `environ`.** Recommended: keys with the gateway's own prefix, as PEP 3333 section
+- **P6, how the context appears in `environ`. Settled 2026-12-27, as recommended:** keys with the gateway's own prefix, as PEP 3333 section
   5.1 asks of server-defined variables (lower case, a prefix unique to the gateway), one key per context field, and
-  no `HTTP_` variable. Open within it: whether to also set CGI's `REMOTE_USER` to the account, which existing
-  frameworks understand; RFC 3875's definition of it was not read, so it is not recommended yet.
+  no `HTTP_` variable. Still open within it: whether to also set CGI's `REMOTE_USER` to the account, which existing
+  frameworks understand; RFC 3875's definition of it was not read, so nothing was recommended and it is not set
+  until that is read and the owner says so.
 
-- **P7, workers.** Recommended: a bounded pool of threads in one process, one gateway connection per worker, with a
+- **P7, workers. Settled 2026-12-27, as recommended:** a bounded pool of threads in one process, one gateway connection per worker, with a
   one-thread setting (PEP 3333 section 5.8 says a server should offer one). Several processes are the service
   manager's to start, each with its own socket; the kit's pool spreads requests across them.
 
-- **P8, a third-party framework in the tests.** M5 runs one real framework's sample application behind the edge.
-  That is a development dependency from PyPI in a portfolio that prefers none. Recommended: yes, for the tests only,
-  pinned, and never imported by the package; or stop at M4 and leave frameworks to users. Which framework is the
-  owner's choice.
+- **P8, a third-party framework in the tests. Settled 2026-12-27, as recommended: yes.** M5 runs one real framework's sample application behind the edge.
+  That is a development dependency from PyPI in a portfolio that prefers none. It is for the tests only,
+  pinned, and never imported by the package. Set aside: stop at M4 and leave frameworks to users. Which framework is
+  still the owner's choice; none was recommended.
 
-- **P9, sequencing, and where it lives.** `mxweb/ROADMAP.md` W17 asks when this starts. Recommended: after the kit's
-  M3, as its own Python repository, so that the kit contains no Python and has no Python step in its build.
-  Alternative: a directory in the kit's repository, which keeps the two codecs and the vectors in one commit but
-  puts a second language and toolchain in a Rust workspace. Tier, wave, a `projecthub` registry entry and a GitHub
-  repository are all unassigned.
+- **P9, sequencing, and where it lives. Settled 2026-12-27, as recommended: after the kit's M3, as its own Python
+  repository.** `mxweb/ROADMAP.md` W17 asks when this starts. The kit's own crate then contains no Python and has no
+  Python step in its build; the binding crate (`py/`, P2) is built in the kit's repository and this one installs its
+  wheel. Set aside: a directory in the kit's repository, which puts a second language and toolchain in a Rust
+  workspace. Still open, because nothing was recommended: tier, wave, a `projecthub` registry entry and a GitHub
+  repository are all unassigned and each needs the owner's word.
 
 ## Follow-ups that are not decisions
 

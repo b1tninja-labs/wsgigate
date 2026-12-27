@@ -5,8 +5,8 @@ the owner on 2026-12-26 (`ROADMAP.md`, P1); the directory was `wsgikit` before t
 `D:\code\PORTFOLIO.md` and the gateway's wire format is frozen (`../webappkit/ROADMAP.md`, K7). That format does not
 exist yet, so this project is blocked.
 
-`PLAN.md` holds the design and the obligations table, `docs/sources.md` what was read, `ROADMAP.md` the open owner
-decisions as prose. Do not add an `Id`/`Status` table to `ROADMAP.md`: the planning tools would read it as the
+`PLAN.md` holds the design and the obligations table, `docs/sources.md` what was read, `ROADMAP.md` the owner
+decisions as prose (P1 to P9 settled; three points inside them are still open and listed there). Do not add an `Id`/`Status` table to `ROADMAP.md`: the planning tools would read it as the
 matrix.
 
 - Hosting a WSGI application is **optional**: nothing in `mxweb` or in the web application kit depends on it. The

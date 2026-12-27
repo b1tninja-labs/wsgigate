@@ -115,7 +115,7 @@ the suite runs every test application through it *(web: the `wsgiref` documentat
 - **No cookies.** The edge forwards neither `Cookie` nor `Authorization` (`../webappkit/ROADMAP.md`, K6), so a
   framework's own login and cookie session do not work as they stand: the application takes the account from the
   context. This is the main thing an existing application must change, and the reason this is not "run any WSGI
-  application unmodified". P5 is whether to relax it.
+  application unmodified". P5 was whether to relax it; the owner kept it on 2026-12-27.
 - **The kit's guards still apply.** The edge has already checked the session, the fetch metadata and the limits for
   the route before Python sees the request. `wsgigate` does not repeat them and cannot weaken them.
 - **No listening on the network.** It accepts on the gateway socket only, and refuses a routable address.
@@ -146,7 +146,7 @@ The owner settled the kit's K9 on 2026-12-26: templates are Jinja2 templates, re
 reminded that the portfolio can make Python bindings. Two things follow here (`../webappkit/docs/templates.md`,
 "What was decided"), and they change parts of this plan written the day before:
 
-- **A render peer.** Besides the WSGI runner, this repository is the recommended home of a second entry point: a
+- **A render peer.** Besides the WSGI runner, this repository is the home (settled 2026-12-27) of a second entry point: a
   small process that holds a Jinja2 environment and answers the kit's `render(name, data)` over the gateway. A Rust
   application that renders pages depends on it. Hosting a WSGI application stays optional; the render peer is not
   optional for an application that uses templates.
@@ -238,5 +238,5 @@ this directory holds no code.
 - Embedding Python in Rust, or Rust in Python.
 - ASGI, WebSockets, HTTP/2 (first version; P3).
 - A web framework, middleware collection or session library.
-- Running an unmodified application that expects its own cookies (unless P5 says otherwise).
+- Running an unmodified application that expects its own cookies (P5, settled 2026-12-27).
 - Anything `mxweb` needs.
