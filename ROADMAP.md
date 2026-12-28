@@ -52,8 +52,10 @@ the tier, wave and GitHub repository were settled later that day).
 - **P6, how the context appears in `environ`. Settled 2026-12-27, as recommended:** keys with the gateway's own prefix, as PEP 3333 section
   5.1 asks of server-defined variables (lower case, a prefix unique to the gateway), one key per context field, and
   no `HTTP_` variable. Still open within it: whether to also set CGI's `REMOTE_USER` to the account, which existing
-  frameworks understand; RFC 3875's definition of it was not read, so nothing was recommended and it is not set
-  until that is read and the owner says so.
+  frameworks understand. RFC 3875 section 4.1.11 was read on 2026-12-27: the variable is the user identification the
+  client supplied for HTTP authentication, which is not what the edge's session is. Recommended now: not set by
+  default, and `AUTH_TYPE` left empty; a deployer who wants it for one mounted application can name it as a
+  configuration pair (PEP 3333 section 6.2). It stays unset until the owner says otherwise.
 
 - **P7, workers. Settled 2026-12-27, as recommended:** a bounded pool of threads in one process, one gateway connection per worker, with a
   one-thread setting (PEP 3333 section 5.8 says a server should offer one). Several processes are the service
@@ -75,8 +77,10 @@ the tier, wave and GitHub repository were settled later that day).
 
 ## Follow-ups that are not decisions
 
-- Read PEP 3333 section 6 (server extension APIs, `wsgi.file_wrapper`, URL reconstruction) before `wsgi.environ`.
-- Read RFC 3875 sections 4.1.5 to 4.1.17 for the CGI variables' exact definitions (`SCRIPT_NAME`, `PATH_INFO`,
-  `REMOTE_USER`, `SERVER_NAME`).
+- Read on 2026-12-27 (`docs/sources.md`): PEP 3333 section 6, and RFC 3875 sections 4.1.1, 4.1.5, 4.1.11, 4.1.13 and
+  4.1.14. Still to read before `wsgi.environ`: the other variables of RFC 3875 section 4.1 (`CONTENT_LENGTH`,
+  `CONTENT_TYPE`, `QUERY_STRING`, `REQUEST_METHOD`, `SERVER_PORT`, `SERVER_PROTOCOL`).
+- Whether `wsgi.file_wrapper` is offered is not planned. PEP 3333 section 6.5 makes it optional, and the gateway
+  has no file-descriptor passing, so the plain form (an iterable over `read()`) is all it could be.
 - Confirm from Python's own documentation, not from memory: `socket.AF_UNIX` on Windows, and whether any standard
   module implements ASGI.

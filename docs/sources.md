@@ -8,10 +8,10 @@ such a page was re-read by the author, and quotations from them are as relayed.
 
 | Source | Used for | Read |
 |---|---|---|
-| PEP 3333, Python Web Server Gateway Interface v1.0.1 (Final; `pep` collection at commit 155e5bee7d98) | what a conforming server must do | sections 4.3, 5, 5.1, 5.2, 5.2.1, 5.3, 5.3.1, 5.3.2, 5.4, 5.5, 5.6, 5.7, 5.8. **Not read:** sections 1 to 4.2, 4.4, 6 (server extension APIs, application configuration, URL reconstruction, `wsgi.file_wrapper`), 7, 8 |
+| PEP 3333, Python Web Server Gateway Interface v1.0.1 (Final; `pep` collection at commit 155e5bee7d98) | what a conforming server must do | sections 4.3, 5, 5.1, 5.2, 5.2.1, 5.3, 5.3.1, 5.3.2, 5.4, 5.5, 5.6, 5.7, 5.8; and on 2026-12-27 section 6 (6.1 to 6.5). **Not read:** sections 1 to 4.2, 4.4, 7, 8 |
 | PEP 333 (Final, Informational), PEP 444 (Web3) | found by search while looking for ASGI | titles only |
 | PEP 541, Package Index Name Retention | whether the PyPI name could be transferred | section 5.3 |
-| RFC 3875, CGI 1.1 (INFORMATIONAL, independent stream, current) | the `HTTP_` mapping that `environ` inherits | section 4.1.18; status by `rfc_info`. **Not read:** sections 4.1.1 to 4.1.17 |
+| RFC 3875, CGI 1.1 (INFORMATIONAL, independent stream, current) | the `HTTP_` mapping that `environ` inherits | section 4.1.18; status by `rfc_info`; and on 2026-12-27 sections 4.1.1, 4.1.5, 4.1.11, 4.1.13, 4.1.14. **Not read:** the rest of 4.1.2 to 4.1.17 |
 
 A search of the `pep` collection for ASGI returned only the three PEPs above. That is evidence that no PEP defines
 ASGI, not proof.
@@ -19,6 +19,27 @@ ASGI, not proof.
 PEP 3333 cites RFC 2616 for the status line, field names, hop-by-hop fields and `Expect`. RFC 2616 is obsolete
 (`httpkit/docs/rfc-map.md`); the current documents are RFC 9110 and RFC 9112, and the sections that replace the ones
 PEP 3333 cites were **not** looked up.
+
+## What the 2026-12-27 readings say
+
+- **`REMOTE_USER` is defined by HTTP authentication.** RFC 3875 section 4.1.11: "a user identification string
+  supplied by client as part of user authentication", and it "MUST be set to the user-ID supplied" when the
+  request required HTTP Authentication. Section 4.1.1 ties `AUTH_TYPE` to the `auth-scheme` of the request's
+  `Authorization` field. The edge authenticates with a session and forwards no `Authorization`, so neither
+  definition is met by the account in the context.
+- **`SCRIPT_NAME` and `PATH_INFO`.** Sections 4.1.13 and 4.1.5: both are not URL-encoded; `SCRIPT_NAME` "MUST
+  still be set" when empty and contains no `PATH_INFO` segment; the server "MUST preserve the case" of
+  `PATH_INFO` and "MAY reject the request" for values it finds objectionable, which "MAY include" an encoded "/"
+  that decoding would turn into a path separator.
+- **`SERVER_NAME`.** Section 4.1.14: the host the request is directed to, taken from `Host` where virtual hosts
+  share an address.
+- **Extension keys.** PEP 3333 section 6.1: an extension that replaces some WSGI functionality "must" be invoked
+  through the part it replaces. The context keys replace nothing in WSGI, so plain `environ` keys are enough.
+- **Configuration.** Section 6.2: a server "should" let the deployer put name-value pairs into `environ`.
+- **URL reconstruction.** Section 6.3 uses `wsgi.url_scheme`, `HTTP_HOST` (else `SERVER_NAME` and
+  `SERVER_PORT`), `SCRIPT_NAME`, `PATH_INFO` and `QUERY_STRING`, so each must agree with what the edge saw.
+- **`wsgi.file_wrapper`.** Section 6.5: a server "may" offer it. If it does, it "must" return an iterable, must
+  not transmit before that iterable is returned by the application, and must pass on `close()`.
 
 ## ASGI and the standard library *(web)*
 

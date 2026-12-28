@@ -192,7 +192,7 @@ binding (its row `py.binding`) exist.
 
 | Milestone | What | Done when |
 |---|---|---|
-| M0 | Decisions and sources | P1 to P9 in `ROADMAP.md` are answered; PEP 3333 section 6 is read; the kit's `gw.frame` is `[ok]` |
+| M0 | Decisions and sources | P1 to P9 in `ROADMAP.md` are answered; PEP 3333 section 6 is read (it was, on 2026-12-27); the kit's `gw.frame` is `[ok]` |
 | M1 | **Binding and test client** | the kit's wheel installs; a Python test client and a Python service end exchange a request through it; a mutated frame raises one Python exception and never hangs or aborts the interpreter |
 | M2 | **Adapter** | a small test application and a streaming one, each wrapped in `wsgiref.validate.validator`, answer through the Python test client with no validator error |
 | M3 | **Runner, behind the real edge** | `python -m <package> module:app --socket PATH` serves a request that came through the kit's edge binary; the application sees the edge's account; a request with a forged context in its fields does not change it |
