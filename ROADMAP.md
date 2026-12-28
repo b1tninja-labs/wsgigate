@@ -77,6 +77,14 @@ the tier, wave and GitHub repository were settled later that day).
 
 ## Follow-ups that are not decisions
 
+- Asks of the kit, from the 2026-12-27 readings (`docs/sources.md`): the gateway's head frame carries the client
+  address, the server port, the protocol version and the decoded length of the content, because RFC 3875 requires
+  `REMOTE_ADDR`, `SERVER_PORT`, `SERVER_PROTOCOL` and `CONTENT_LENGTH` and this process sees none of them. Behind
+  the reverse proxy the first three each have two candidate values; which one is the kit's to say.
+- Windows: Python does not document `AF_UNIX` there *(web)*. Whether Windows is a target, and what the local
+  transport is if so, is open; it would be the Rust side of the binding that owns the socket.
+- Still not looked up: the sections of RFC 9110 and RFC 9112 that replace the nine places PEP 3333 cites RFC 2616.
+
 - Read on 2026-12-27 (`docs/sources.md`): PEP 3333 section 6, and RFC 3875 sections 4.1.1, 4.1.5, 4.1.11, 4.1.13 and
   4.1.14. Still to read before `wsgi.environ`: the other variables of RFC 3875 section 4.1 (`CONTENT_LENGTH`,
   `CONTENT_TYPE`, `QUERY_STRING`, `REQUEST_METHOD`, `SERVER_PORT`, `SERVER_PROTOCOL`).

@@ -41,6 +41,35 @@ PEP 3333 cites were **not** looked up.
 - **`wsgi.file_wrapper`.** Section 6.5: a server "may" offer it. If it does, it "must" return an iterable, must
   not transmit before that iterable is returned by the application, and must pass on `close()`.
 
+## The 2026-12-27 fan-out
+
+A research subagent read the rest of PEP 3333 and of RFC 3875 section 4.1 and left
+[notes/wsgi.md](notes/wsgi.md). Read: PEP 3333 sections 1 to 4.2, 4.4, 7, 8 and 10; RFC 3875 sections 4.1.2 to
+4.1.4, 4.1.6 to 4.1.10, 4.1.12, 4.1.15 to 4.1.17, and the three errata on file (none verified). Not read: PEP 3333
+sections 9 and 11; RFC 3875 outside 4.1. This session checked three of its claims against the source (below, marked
+checked). A second subagent read Python's documentation on the web; its notes are in
+`../webappkit/docs/notes/python.md`.
+
+- **`QUERY_STRING` is always set** (checked). RFC 3875 section 4.1.7: "The server MUST set this variable", as an
+  empty string when there is no query. `PLAN.md` said "when not empty"; it is corrected.
+- **`CONTENT_LENGTH` is the decoded length** (checked). Section 4.1.2: set "if and only if the request is
+  accompanied by a message-body", and it "must reflect the length of the message-body after the server has removed
+  any transfer-codings or content-codings". The edge decodes chunked requests, so the length must come over the
+  gateway or the variable cannot be set for them.
+- **A callable is only called** (checked). PEP 3333 section 4: a server "must not have any dependency on what kind
+  of callable was provided to it". New row `wsgi.callable`.
+- **Values only the edge knows.** `REMOTE_ADDR`, `SERVER_PORT` and `SERVER_PROTOCOL` are each required by RFC 3875
+  and describe a connection this process never sees. Behind the reverse proxy each has two candidates (the proxy's
+  and the browser's). They must arrive in the gateway's head frame; which candidate is an ask to the kit.
+- **PEP 3333 cites an Internet-Draft of CGI**, `draft-coar-cgi-v11-03`, not RFC 3875, and cites RFC 2616 nine
+  times, in sections 5.2, 5.2.1, 5.4, 5.6 and 5.7 only. The sections of RFC 9110 and RFC 9112 that replace them
+  are still not looked up.
+- **Python's library** *(web, Python 3.15.3 pages)*: `AF_UNIX` is not documented as available on Windows;
+  `wsgiref.types` exists from 3.11; `wsgiref.validate` does not guarantee compliance; no module of the standard
+  library was found to implement ASGI.
+- **A Rust panic is not an `Exception`** *(web)*. PyO3 turns a panic into `PanicException`, a `BaseException`.
+  Row `gw.hostile` is reworded so it does not rely on catching `Exception`.
+
 ## ASGI and the standard library *(web)*
 
 | Source | Used for |

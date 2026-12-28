@@ -74,8 +74,8 @@ Read in PEP 3333 through `primarysource` on 2026-12-25 (sections 4.3 and 5 to 5.
 line is a row below.
 
 - Call the application with two positional arguments. `environ` is a built-in `dict`, never a subclass (section 5).
-- Put in `environ`: `REQUEST_METHOD`; `SCRIPT_NAME` and `PATH_INFO`; `QUERY_STRING`, `CONTENT_TYPE` and
-  `CONTENT_LENGTH` when not empty; `SERVER_NAME` and `SERVER_PORT`, never empty; `SERVER_PROTOCOL`; an `HTTP_`
+- Put in `environ`: `REQUEST_METHOD`; `SCRIPT_NAME` and `PATH_INFO`; `QUERY_STRING` always, empty when there is no query (RFC 3875 section 4.1.7); `CONTENT_TYPE` and
+  `CONTENT_LENGTH` when the request has content, the length being the decoded one (section 4.1.2); `SERVER_NAME` and `SERVER_PORT`, never empty; `SERVER_PROTOCOL`; an `HTTP_`
   variable for each request field. Every CGI value is a `str`; a variable with no value is left out (5.1).
 - Put in `environ`: `wsgi.version` as `(1, 0)`, `wsgi.url_scheme`, `wsgi.input`, `wsgi.errors`, `wsgi.multithread`,
   `wsgi.multiprocess`, `wsgi.run_once` (5.1). Its own variables are lower case with a prefix unique to the gateway.
@@ -206,9 +206,10 @@ binding (its row `py.binding`) exist.
 | `src.read` | docs/sources.md | [ ] | docs | to be written: PEP 3333 section 6 and the kit's wire format are read and recorded | 0 |
 | `gw.codec` | `../webappkit` `py.binding`, `gw.frame` (neither written) | [ ] | binding use | to be written: the service end imports the kit's wheel and no frame is encoded or decoded by Python code in this repository | 1 |
 | `gw.hello` | `../webappkit` `gw.hello` | [ ] | codec | to be written: a wrong version or secret closes before a request is read | 1 |
-| `gw.hostile` | this document, requirement 2 | [ ] | binding use | to be written: truncated and mutated frames surface as one Python exception type; none panics across the binding or ends the process | 1 |
+| `gw.hostile` | this document, requirement 2 | [ ] | binding use | to be written: truncated and mutated frames surface as one Python exception type derived from `Exception`; none panics across the binding (a panic would arrive as a `BaseException`) or ends the process | 1 |
 | `wsgi.call` | PEP 3333 section 5 | [ ] | adapter | to be written: positional call; `environ` is exactly `dict` | 2 |
-| `wsgi.environ` | PEP 3333 section 5.1 | [ ] | adapter | to be written: each required variable is present with the stated type; empty ones are absent; `validator` passes | 2 |
+| `wsgi.callable` | PEP 3333 section 4 | [ ] | adapter | to be written: a function, a class and an instance with `__call__` are each called and none is inspected | 2 |
+| `wsgi.environ` | PEP 3333 section 5.1; RFC 3875 sections 4.1.2, 4.1.7 | [ ] | adapter | to be written: each required variable is present with the stated type; `QUERY_STRING` is present when empty; `CONTENT_LENGTH` is absent without content; `validator` passes | 2 |
 | `wsgi.input` | PEP 3333 section 5.1 | [ ] | adapter | to be written: `read`, `readline`, `readlines` and iteration over content frames; end of file at the request's end | 2 |
 | `wsgi.start` | PEP 3333 section 5.2 | [ ] | adapter | to be written: no frame is written before the first non-empty block; the `exc_info` rules each behave as stated | 2 |
 | `wsgi.fields` | PEP 3333 sections 5.2, 5.7 | [ ] | adapter | to be written: a control character or a hop-by-hop field from the application is an error, logged, and a 500 if the head is unsent | 2 |
