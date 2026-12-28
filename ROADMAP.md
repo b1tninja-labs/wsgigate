@@ -81,8 +81,10 @@ the tier, wave and GitHub repository were settled later that day).
   address, the server port, the protocol version and the decoded length of the content, because RFC 3875 requires
   `REMOTE_ADDR`, `SERVER_PORT`, `SERVER_PROTOCOL` and `CONTENT_LENGTH` and this process sees none of them. Behind
   the reverse proxy the first three each have two candidate values; which one is the kit's to say.
-- Windows: Python does not document `AF_UNIX` there *(web)*. Whether Windows is a target, and what the local
-  transport is if so, is open; it would be the Rust side of the binding that owns the socket.
+- Windows is a target: the owner said "Windows too" on 2026-12-28. Python does not document `AF_UNIX` there *(web)*,
+  so the local transport on Windows is the kit's to provide through the binding (`../webappkit/ROADMAP.md`, K11,
+  open). Until it exists this project runs on Windows only in the development setting, over loopback TCP with the
+  per-start secret. The render peer's confinement on Windows was not read.
 - Still not looked up: the sections of RFC 9110 and RFC 9112 that replace the nine places PEP 3333 cites RFC 2616.
 
 - Read on 2026-12-27 (`docs/sources.md`): PEP 3333 section 6, and RFC 3875 sections 4.1.1, 4.1.5, 4.1.11, 4.1.13 and

@@ -59,7 +59,8 @@ were assessed from their shape; neither `PyO3` nor the CPython embedding documen
 
 - The gateway's **service end in Python**, using the kit's codec through its binding wheel (P2); the socket, the
   worker pool and everything WSGI are Python on the standard library: accept on a Unix socket (loopback TCP with the
-  per-start secret for development on Windows), check the hello, read the context, head and content frames, write
+  per-start secret for development on Windows; Windows is a target since 2026-12-28, and its transport is the kit's
+  K11: there the binding hands this process a connected transport and no Python code opens a socket or a pipe), check the hello, read the context, head and content frames, write
   the response frames.
 - A **conforming WSGI server side** over it (below).
 - The **context in `environ`**, under this gateway's own keys.
@@ -222,7 +223,7 @@ binding (its row `py.binding`) exist.
 | `ctx.environ` | requirement 1; P6 | [ ] | adapter | to be written: the context keys equal the context frame; a request with every field forged leaves them unchanged | 3 |
 | `ctx.no-underscore` | RFC 3875 section 4.1.18 | [ ] | adapter | to be written: a field name with `_`, and `Proxy`, make no `HTTP_` variable | 2 |
 | `ctx.no-env` | requirement 5 | [ ] | adapter | to be written: `environ` holds nothing of `os.environ`; no request changes `os.environ` | 2 |
-| `run.socket` | requirement 2 | [ ] | runner | to be written: a routable address is refused; the socket's mode admits only the configured peer | 3 |
+| `run.socket` | requirement 2 | [ ] | runner | to be written: a routable address is refused; on Unix the socket's mode admits only the configured peer; on Windows the transport comes from the binding (`../webappkit/ROADMAP.md`, K11) and this row checks only that nothing else is opened | 3 |
 | `run.limits` | requirement 3 | [ ] | runner | to be written: a stuck application, a full queue and an oversized frame are each refused while another request is served | 4 |
 | `run.stop` | this document | [ ] | runner | to be written: a stop signal ends accepting and finishes requests in flight within a bound | 4 |
 | `run.e2e` | `../webappkit` M3 | [ ] | runner | to be written: a request through the kit's edge binary reaches the application with the edge's account | 3 |
