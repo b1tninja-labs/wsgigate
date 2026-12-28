@@ -57,7 +57,11 @@ the tier, wave and GitHub repository were settled later that day).
   default, and `AUTH_TYPE` left empty; a deployer who wants it for one mounted application can name it as a
   configuration pair (PEP 3333 section 6.2). It stays unset until the owner says otherwise.
 
-- **P7, workers. Settled 2026-12-27, as recommended:** a bounded pool of threads in one process, one gateway connection per worker, with a
+- **P7, workers. Reopened 2026-12-28.** The kit's K11 was settled that day as a child process over its pipes, which
+  carries one request at a time, so the workers are now the edge's children, each one process with one thread,
+  and the pool belongs to the kit (`../webappkit/PLAN.md`, row `gw.child`). What is left of P7 for the owner:
+  whether a threaded mode over a socket is still wanted for an application that is expensive to load in every
+  child. Recommended: no, not in the first version. The text settled on 2026-12-27, kept for the record: a bounded pool of threads in one process, one gateway connection per worker, with a
   one-thread setting (PEP 3333 section 5.8 says a server should offer one). Several processes are the service
   manager's to start, each with its own socket; the kit's pool spreads requests across them.
 
@@ -81,10 +85,11 @@ the tier, wave and GitHub repository were settled later that day).
   address, the server port, the protocol version and the decoded length of the content, because RFC 3875 requires
   `REMOTE_ADDR`, `SERVER_PORT`, `SERVER_PROTOCOL` and `CONTENT_LENGTH` and this process sees none of them. Behind
   the reverse proxy the first three each have two candidate values; which one is the kit's to say.
-- Windows is a target: the owner said "Windows too" on 2026-12-28. Python does not document `AF_UNIX` there *(web)*,
-  so the local transport on Windows is the kit's to provide through the binding (`../webappkit/ROADMAP.md`, K11,
-  open). Until it exists this project runs on Windows only in the development setting, over loopback TCP with the
-  per-start secret. The render peer's confinement on Windows was not read.
+- Windows is a target: the owner said "Windows too" on 2026-12-28, and settled the kit's K11 the same day: this
+  process is the edge's child and speaks over its standard input and output on every platform, so it needs no
+  socket and Python's missing `AF_UNIX` on Windows *(web)* no longer matters here. To read before `run.socket`: how
+  Python treats standard input and output as binary on Windows, and whether the binding takes those handles or
+  Python passes it octets. The render peer's confinement on Windows was not read.
 - Still not looked up: the sections of RFC 9110 and RFC 9112 that replace the nine places PEP 3333 cites RFC 2616.
 
 - Read on 2026-12-27 (`docs/sources.md`): PEP 3333 section 6, and RFC 3875 sections 4.1.1, 4.1.5, 4.1.11, 4.1.13 and

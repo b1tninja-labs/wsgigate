@@ -57,10 +57,12 @@ were assessed from their shape; neither `PyO3` nor the CPython embedding documen
 
 ## Scope
 
-- The gateway's **service end in Python**, using the kit's codec through its binding wheel (P2); the socket, the
-  worker pool and everything WSGI are Python on the standard library: accept on a Unix socket (loopback TCP with the
-  per-start secret for development on Windows; Windows is a target since 2026-12-28, and its transport is the kit's
-  K11: there the binding hands this process a connected transport and no Python code opens a socket or a pipe), check the hello, read the context, head and content frames, write
+- The gateway's **service end in Python**, using the kit's codec through its binding wheel (P2); everything
+  WSGI is Python on the standard library. Since 2026-12-28 (`../webappkit/ROADMAP.md`, K11) the edge starts this process
+  as a child and the frames travel over its standard input and output, on Windows and on Unix alike; it opens no
+  socket. It keeps the real standard output for frames and points Python's `sys.stdout` at standard error, so
+  nothing an application prints can reach the edge as a frame. It handles one request at a time; the edge runs as
+  many children as it wants workers. It still must check the hello, read the context, head and content frames, write
   the response frames.
 - A **conforming WSGI server side** over it (below).
 - The **context in `environ`**, under this gateway's own keys.
@@ -119,7 +121,7 @@ the suite runs every test application through it *(web: the `wsgiref` documentat
   application unmodified". P5 was whether to relax it; the owner kept it on 2026-12-27.
 - **The kit's guards still apply.** The edge has already checked the session, the fetch metadata and the limits for
   the route before Python sees the request. `wsgigate` does not repeat them and cannot weaken them.
-- **No listening on the network.** It accepts on the gateway socket only, and refuses a routable address.
+- **No listening at all.** It reads its standard input and writes its standard output, and opens no socket.
 
 ## ASGI
 
@@ -219,11 +221,11 @@ binding (its row `py.binding`) exist.
 | `wsgi.length` | PEP 3333 section 5.2.1 | [ ] | adapter | to be written: content past the application's `Content-Length` is not sent; too little ends in an abort frame | 2 |
 | `wsgi.latin1` | PEP 3333 section 5.4 | [ ] | adapter | to be written: field octets map to and from ISO-8859-1; a code point above U+00FF from the application is an error | 2 |
 | `wsgi.errors` | PEP 3333 section 5.5 | [ ] | adapter | to be written: an exception is logged to `wsgi.errors`; its text is not in the response | 2 |
-| `wsgi.thread` | PEP 3333 section 5.8 | [ ] | runner | to be written: a one-worker setting; `wsgi.multithread` says what is true | 3 |
+| `wsgi.thread` | PEP 3333 section 5.8 | [ ] | runner | to be written: one request at a time per process; `wsgi.multithread` is false and `wsgi.multiprocess` is true, which is what is true under K11 | 3 |
 | `ctx.environ` | requirement 1; P6 | [ ] | adapter | to be written: the context keys equal the context frame; a request with every field forged leaves them unchanged | 3 |
 | `ctx.no-underscore` | RFC 3875 section 4.1.18 | [ ] | adapter | to be written: a field name with `_`, and `Proxy`, make no `HTTP_` variable | 2 |
 | `ctx.no-env` | requirement 5 | [ ] | adapter | to be written: `environ` holds nothing of `os.environ`; no request changes `os.environ` | 2 |
-| `run.socket` | requirement 2 | [ ] | runner | to be written: a routable address is refused; on Unix the socket's mode admits only the configured peer; on Windows the transport comes from the binding (`../webappkit/ROADMAP.md`, K11) and this row checks only that nothing else is opened | 3 |
+| `run.socket` | requirement 2 | [ ] | runner | to be written: the process opens no listening socket; with standard input closed it exits; `print` in an application reaches standard error and never standard output | 3 |
 | `run.limits` | requirement 3 | [ ] | runner | to be written: a stuck application, a full queue and an oversized frame are each refused while another request is served | 4 |
 | `run.stop` | this document | [ ] | runner | to be written: a stop signal ends accepting and finishes requests in flight within a bound | 4 |
 | `run.e2e` | `../webappkit` M3 | [ ] | runner | to be written: a request through the kit's edge binary reaches the application with the edge's account | 3 |
