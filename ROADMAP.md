@@ -13,6 +13,11 @@ is itself a plan. Nothing here starts before that row is closed and the kit's Py
 
 ## Owner decisions
 
+**Under review since 2026-12-28.** The owner did not like the child-process design and asked for more research. Until
+the owner chooses among the designs in `../webappkit/docs/python-hosting.md`, treat P2 and P7 as unsettled, and
+with them what this project is: an adapter behind the kit's edge, or a prefork WSGI server built on the kit's
+Rust code through bindings. Nothing below was rewritten.
+
 P1 and P2 were settled one at a time. On 2026-12-27 the owner said "go with your recommendations for the rest",
 which settles P3 to P9 as each was recommended below. Three things inside them had no recommendation and stay open:
 whether `REMOTE_USER` is set (P6), which framework the tests use (P8), and the `projecthub` registry entry (P9;
